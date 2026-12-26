@@ -23,8 +23,9 @@
 #include <string>
 #include <vector>
 
-#define VALUE_ERROR 4
-#define VECTOR_EMPTY 3
+#define NAN_ERROR 16
+#define VALUE_ERROR 8
+#define VECTOR_EMPTY 4
 #define DMAP_EMPTY 2
 #define GMAP_EMPTY 1
 #define OK 0
@@ -75,8 +76,6 @@ const int MAX_Passes(3);
 const int MAX_Warnings(4);
 const int MEDIAN_TrialSize(5);
 const int MICROSECOND_Length(13);
-const int iMax(std::numeric_limits<int>::max());
-const int iMin(std::numeric_limits<int>::min());
 const std::string FN_Base("/Users/prh/Keepers/code/cpp/shellSort/results/");
 const ul MAX_SAMPLE_SIZE(1000000000);
 const ul MIN_SAMPLE_SIZE(100000);

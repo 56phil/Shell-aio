@@ -59,7 +59,7 @@ template <typename T> T median(std::vector<T> a) {
   // clangd incorrectly flags the below as an error.
   if (!std::is_arithmetic_v<T>) {
     logError("Median error. Vector type not arithmetic.");
-    exit(VALUE_ERROR);
+    exit(NAN_ERROR);
   }
 
   std::sort(a.begin(), a.end());
@@ -83,7 +83,7 @@ template <typename T> T average(const std::vector<T> a) {
   // clangd incorrectly flags the below as an error.
   if (!std::is_arithmetic_v<T>) {
     logError("Median error. Vector type not numeric.");
-    exit(VALUE_ERROR);
+    exit(NAN_ERROR);
   }
 
   return std::accumulate(a.begin(), a.end(), 0) / a.size();
