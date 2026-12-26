@@ -37,69 +37,22 @@ should review the code and comments in the `core.cpp` file. l
 */
 
 #include "core.hpp"
+
+#include <cmath>
 #include <iostream>
 #include <string>
 
-int main(int argc, char **) {
-  std::locale loc(std::cout.getloc(), new my_numpunct);
-  std::cout.imbue(loc);
+std::string FN_Base(DEFAULT_RESULTS_DIR);
 
-  init();
-
-  return OK;
-}
-
-template <typename T> T median(std::vector<T> a) {
-  // returns median of a vector
-  if (a.empty()) {
-    logError("Median error. Empty.");
-    exit(VECTOR_EMPTY);
+vul defaultSampleSizes() {
+  // the built-in sweep, clamped into the supported sample range
+  vul sizes(SIZES);
+  for (auto& size : sizes) {
+    size = size > MAX_SAMPLE_SIZE   ? MAX_SAMPLE_SIZE
+           : size < MIN_SAMPLE_SIZE ? MIN_SAMPLE_SIZE
+                                    : size;
   }
-
-  // clangd incorrectly flags the below as an error.
-  if (!std::is_arithmetic_v<T>) {
-    logError("Median error. Vector type not arithmetic.");
-    exit(NAN_ERROR);
-  }
-
-  std::sort(a.begin(), a.end());
-  auto mp = a.size() / 2;
-  auto it(a.begin() + mp);
-
-  if (a.size() & 1)
-    return *it;
-
-  return ((*it + *(it - 1)) / 2);
-}
-
-template <typename T> T average(const std::vector<T> a) {
-  // returns mean of a vector
-
-  if (a.empty()) {
-    logError("Median error. empty vector");
-    exit(VECTOR_EMPTY);
-  }
-
-  // clangd incorrectly flags the below as an error.
-  if (!std::is_arithmetic_v<T>) {
-    logError("Median error. Vector type not numeric.");
-    exit(NAN_ERROR);
-  }
-
-  return std::accumulate(a.begin(), a.end(), 0) / a.size();
-}
-
-template <typename T> void shellSort(std::vector<T> &v, const vul &gaps) {
-  // sorts a vector using Shell's method with provided gap sequence
-  for (auto gap : gaps) {
-    for (auto iti(v.begin() + gap); iti != v.end(); iti++) {
-      auto tmp(*iti);
-      auto itj(iti);
-      for (itj = iti; itj >= v.begin() + gap && *(itj - gap) > tmp; itj -= gap)
-        *itj = *(itj - gap);
-      *itj = tmp;
-    }
-  }
+  return sizes;
 }
 
 void logError(std::string msg) {
@@ -108,16 +61,17 @@ void logError(std::string msg) {
   std::cerr << tms << " \t" << msg << '\n';
 }
 
-void getGreatestLength(const vs &v, int &width) {
+void getGreatestLength(const vs& v, int& width) {
   // returns length of longest string in vector
   width = 0;
 
   for (auto s : v) {
-    width = width < s.size() ? s.size() : width;
+    width =
+        width < static_cast<int>(s.size()) ? static_cast<int>(s.size()) : width;
   }
 }
 
-void trim(std::string &s) {
+void trim(std::string& s) {
   auto fit(s.begin());
   auto rit(s.begin() + s.size() - 1);
   while (*fit == ' ') {
@@ -130,9 +84,11 @@ void trim(std::string &s) {
   s = rv;
 }
 
-std::string zeroOrMany(ul n) { return n == 1 ? "" : "s"; }
+std::string zeroOrMany(ul n) {
+  return n == 1 ? "" : "s";
+}
 
-void formatMicroSeconds(std::string &str, const ul tms, int p, bool verbose,
+void formatMicroSeconds(std::string& str, const ul tms, int p, bool verbose,
                         bool compresed) {
   // makes microseconds readable
   const double kd(1000000.0);
@@ -187,10 +143,10 @@ void formatMicroSeconds(std::string &str, const ul tms, int p, bool verbose,
     trim(str);
 }
 
-void formatTime(std::string &tms, bool doDate, bool doTime) {
+void formatTime(std::string& tms, bool doDate, bool doTime) {
   // returns date or time for display
   time_t rawtime;
-  struct tm *timeinfo;
+  struct tm* timeinfo;
   char buffer[256];
 
   time(&rawtime);
@@ -211,8 +167,8 @@ void formatTime(std::string &tms, bool doDate, bool doTime) {
   tms = sst.str();
 }
 
-void gaps2string(std::string &str, const vul &gaps,
-                 const std::string &delimiter) {
+void gaps2string(std::string& str, const vul& gaps,
+                 const std::string& delimiter) {
   // returns a numeric vector for printing
   std::stringstream sst;
   for (auto gap : gaps) {
@@ -221,7 +177,7 @@ void gaps2string(std::string &str, const vul &gaps,
   str = sst.str();
 }
 
-void minFillGaps(vul &gaps, ul vSize) {
+void minFillGaps(vul& gaps, ul vSize) {
   // simple gap sequence generator
   gaps.clear();
   gaps.push_back((vSize - (vSize >> 2)) | 1);
@@ -230,7 +186,7 @@ void minFillGaps(vul &gaps, ul vSize) {
   };
 }
 
-void inspectGaps(vul &gaps, const ul vSize) {
+void inspectGaps(vul& gaps, const ul vSize) {
   // check vector for readiness for use by shellSort function
   if (gaps.empty()) {
     logError("Gap error. Empty.");
@@ -256,7 +212,7 @@ void inspectGaps(vul &gaps, const ul vSize) {
   gaps.shrink_to_fit();
 }
 
-void writeDistros(const m_s_ds &dMap) {
+void writeDistros(const m_s_ds& dMap) {
   // dMap to CSV
   if (dMap.empty()) {
     logError("dMap error. Empty.");
@@ -298,7 +254,7 @@ void writeDistros(const m_s_ds &dMap) {
   logError("Write distros ends.");
 }
 
-void writeGaps(const m_s_gs &gMap) {
+void writeGaps(const m_s_gs& gMap) {
   // gMap to CSV
   logError("Write gaps begins.");
   std::fstream gst;
@@ -319,9 +275,9 @@ void writeGaps(const m_s_gs &gMap) {
   logError("Write gaps ends.");
 }
 
-void prepG1(m_s_gs &gMap, const vul &sizes) {
+void prepG1(m_s_gs& gMap, const vul& sizes) {
   // each gapper gets a spot for each vector
-  for (auto &g0 : gMap) {
+  for (auto& g0 : gMap) {
     for (auto dName : DISTRO_NAMES) {
       for (auto size : sizes) {
         g0.second.results[size].gaps.clear();
@@ -330,10 +286,10 @@ void prepG1(m_s_gs &gMap, const vul &sizes) {
   }
 }
 
-void makeGapSequences(m_s_gs &gMap) {
+void makeGapSequences(m_s_gs& gMap) {
   // use attached function to produce a sequence of gap intervals
-  for (auto &g0 : gMap) {
-    for (auto &g1 : g0.second.results) {
+  for (auto& g0 : gMap) {
+    for (auto& g1 : g0.second.results) {
       g1.second.gaps.clear();
       g0.second.gapFn(g1.second.gaps, g1.first);
       inspectGaps(g1.second.gaps, g1.first);
@@ -341,7 +297,7 @@ void makeGapSequences(m_s_gs &gMap) {
   }
 }
 
-void make_gMap(m_s_gs &gMap, const vul &sizes) {
+void make_gMap(m_s_gs& gMap, const vul& sizes) {
   // builds gMap. a spot for sequences for each size within each gapper
   // gMap["1959 Shell"].gapFn = shell;
   // gMap["1960 Frank & Lazarus"].gapFn = frank;
@@ -358,10 +314,10 @@ void make_gMap(m_s_gs &gMap, const vul &sizes) {
 
   prepG1(gMap, sizes);
 
-  for (auto &g0 : gMap) {
+  for (auto& g0 : gMap) {
     g0.second.status = gs::ok;
     g0.second.warnings = 0;
-    for (auto &g1 : g0.second.results) {
+    for (auto& g1 : g0.second.results) {
       g1.second.gaps.clear();
     }
   }
@@ -374,7 +330,7 @@ void make_gMap(m_s_gs &gMap, const vul &sizes) {
             << zeroOrMany(gMap.size()) << ".\n";
 }
 
-void make_dMap(m_s_ds &dMap, const vul &sizes) {
+void make_dMap(m_s_ds& dMap, const vul& sizes) {
   // makes dMap. a spot for samples and sort times. this sturcture can be huge
   // ensure it is passed by reference!
   std::string tms("");
@@ -393,7 +349,6 @@ void make_dMap(m_s_ds &dMap, const vul &sizes) {
       dMap[dName].originals[size].sample.clear();
       randomFill(size, dMap[dName].originals[size].sample, dName);
     }
-    std::string tms("");
     formatTime(tms);
     std::cerr << tms << " \t" << std::left << std::setw(maxDistroNamelength)
               << dName << " distribution samples built.\n";
@@ -402,19 +357,19 @@ void make_dMap(m_s_ds &dMap, const vul &sizes) {
   logError("dMap built.");
 }
 
-void errorFunction(const vi &wc, const vi &cc) {
+void errorFunction(const vi& wc, const vi& cc) {
   // prints a peice of an out of sequence work copy, with corresponding check
   // copy
   int n(0), w(28);
 
   const auto itw(wc.begin());
   const auto itc(cc.begin());
-  const auto lineLimit(wc.size() > MAX_ERROR_LINES ? MAX_ERROR_LINES
-                                                   : wc.size());
+  const auto lineLimit(
+      std::min(wc.size(), static_cast<std::size_t>(MAX_ERROR_LINES)));
 
   std::cerr << std::right << std::setw(4) << "n" << std::right << std::setw(w)
             << "expected" << std::right << std::setw(w) << "result" << '\n';
-  while (n < lineLimit) {
+  while (static_cast<std::size_t>(n) < lineLimit) {
     std::cerr << std::right << std::setw(3) << n << std::right << std::setw(w)
               << *(itc + n) << std::right << std::setw(w) << *(itw + n) << '\n';
     n++;
@@ -434,7 +389,7 @@ void writeTimes(m_s_ds dMap) {
     for (auto d0 : dMap) {
       for (auto d1 : d0.second.originals) {
         sort(d1.second.results.begin(), d1.second.results.end(),
-             [](tg &lhs, tg &rhs) { return lhs.time < rhs.time; });
+             [](tg& lhs, tg& rhs) { return lhs.time < rhs.time; });
         for (auto result : d1.second.results) {
           fst << d0.first << ',' << d1.first << ',' << result.gapper << ','
               << result.time << '\n';
@@ -446,10 +401,10 @@ void writeTimes(m_s_ds dMap) {
   }
 }
 
-void summerize(m_s_ds &dMap, m_s_gs gMap) {
+void summerize(m_s_ds& dMap, m_s_gs gMap) {
   // prints sort times
-  for (auto &d0 : dMap) {
-    for (auto &d1 : d0.second.originals) {
+  for (auto& d0 : dMap) {
+    for (auto& d1 : d0.second.originals) {
       auto firstTime(true);
       for (auto result : d1.second.results) {
         if (firstTime) {
@@ -469,13 +424,13 @@ void summerize(m_s_ds &dMap, m_s_gs gMap) {
   }
 }
 
-void listWinners(m_s_ds &dMap) {
+void listWinners(m_s_ds& dMap) {
   // prints quickest sequence for each distro and sample size
   if (FULL_Run) {
-    for (auto &d0 : dMap) {
-      for (auto &d1 : d0.second.originals) {
+    for (auto& d0 : dMap) {
+      for (auto& d1 : d0.second.originals) {
         sort(d1.second.results.begin(), d1.second.results.end(),
-             [](tg &lhs, tg &rhs) { return lhs.time < rhs.time; });
+             [](tg& lhs, tg& rhs) { return lhs.time < rhs.time; });
         std::cout << "Quickest gapper for distro " << d0.first
                   << " with a size of " << d1.first << " is "
                   << d1.second.results.front().gapper << " which used "
@@ -486,23 +441,22 @@ void listWinners(m_s_ds &dMap) {
   }
 }
 
-void eoj(m_s_gs &gMap, m_s_ds &dMap) {
+void eoj(m_s_gs& gMap, m_s_ds& dMap) {
   // end of job logic goes here
   writeTimes(dMap);
   summerize(dMap, gMap);
   listWinners(dMap);
 }
 
-void doSort(std::pair<const std::string, distroStruct> &d0,
-            std::pair<const unsigned long, originalSample> &d1,
-            std::pair<const std::string, gs> &g0, vul &gTimes, const ul size,
-            vi checkCopy) {
+void doSort(std::pair<const std::string, distroStruct>& d0,
+            std::pair<const unsigned long, originalSample>& d1,
+            std::pair<const std::string, gs>& g0, vul& gTimes, vi checkCopy) {
   // this is where shellSort is called
-  for (auto &g1 : g0.second.results) {
+  for (auto& g1 : g0.second.results) {
     if (g1.first == d1.first) {
       vl times;
       times.clear();
-      while (times.size() < MEDIAN_TrialSize) {
+      while (times.size() < static_cast<std::size_t>(MEDIAN_TrialSize)) {
         auto workCopy(d1.second.sample);
         auto start = high_resolution_clock::now();
         shellSort(workCopy, g0.second.results[d1.first].gaps);
@@ -537,7 +491,7 @@ void doSort(std::pair<const std::string, distroStruct> &d0,
   }
 }
 
-void checkForLagards(vtg results, m_s_gs &gMap, const vul &gTimes,
+void checkForLagards(vtg results, m_s_gs& gMap, const vul& gTimes,
                      ul warnLimit) {
   // gigs slower gap sequences and "blesses" ones that have been giged if they
   // were faster than average
@@ -545,7 +499,7 @@ void checkForLagards(vtg results, m_s_gs &gMap, const vul &gTimes,
   auto limt(kudo + (kudo >> 2));
   std::string tms("");
   for (auto result : results) {
-    if (gMap[result.gapper].warnings < warnLimit) {
+    if (static_cast<ul>(gMap[result.gapper].warnings) < warnLimit) {
       if (result.time > limt) {
         gMap[result.gapper].warnings++;
         formatTime(tms);
@@ -561,12 +515,12 @@ void checkForLagards(vtg results, m_s_gs &gMap, const vul &gTimes,
   }
 }
 
-void work(m_s_gs &gMap, m_s_ds &dMap) {
+void work(m_s_gs& gMap, m_s_ds& dMap) {
   // traverses each gapper, sample, distro
-  auto warnLimit(SIZES.size() - 1 < MAX_Warnings ? MAX_Warnings
-                                                 : SIZES.size() - 1);
-  for (auto &d0 : dMap) {                  // each distro
-    for (auto &d1 : d0.second.originals) { // each sample
+  const ul warnLimit(std::max<std::size_t>(
+      SIZES.size() - 1, static_cast<std::size_t>(MAX_Warnings)));
+  for (auto& d0 : dMap) {                  // each distro
+    for (auto& d1 : d0.second.originals) { // each sample
       std::string tms("");
       formatTime(tms);
       std::cout << "\n\n"
@@ -575,11 +529,11 @@ void work(m_s_gs &gMap, m_s_ds &dMap) {
       auto checkCopy(d1.second.sample);
       std::sort(checkCopy.begin(), checkCopy.end());
       vul gTimes;
-      for (auto &g0 : gMap) {                 // each sequence
-        if (g0.second.warnings < warnLimit) { // skip slow sequences
-          doSort(d0, d1, g0, gTimes, d1.first, checkCopy);
+      // Each sequence. Ones that collected too many warnings are skipped.
+      for (auto& g0 : gMap) {
+        if (static_cast<ul>(g0.second.warnings) < warnLimit) {
+          doSort(d0, d1, g0, gTimes, checkCopy);
         } else {
-          std::string tms("");
           formatTime(tms);
           std::cerr << tms << " \tSkipping " << g0.first << " (too slow)\n";
         }
@@ -588,7 +542,7 @@ void work(m_s_gs &gMap, m_s_ds &dMap) {
         checkForLagards(d1.second.results, gMap, gTimes, warnLimit);
       }
       sort(d1.second.results.begin(), d1.second.results.end(),
-           [](tg &lhs, tg &rhs) { return lhs.time < rhs.time; });
+           [](tg& lhs, tg& rhs) { return lhs.time < rhs.time; });
       formatTime(tms);
       std::cout << tms << " \tBest sequence for size of " << d1.first
                 << " with distro " << d0.first << " is "
@@ -597,18 +551,18 @@ void work(m_s_gs &gMap, m_s_ds &dMap) {
   }
 }
 
-void clearResults(m_s_ds &dMap, m_s_gs &gMap) {
-  for (auto &d0 : dMap) {
-    for (auto &d1 : d0.second.originals) {
+void clearResults(m_s_ds& dMap, m_s_gs& gMap) {
+  for (auto& d0 : dMap) {
+    for (auto& d1 : d0.second.originals) {
       d1.second.results.clear();
     }
   }
-  for (auto &g0 : gMap) {
+  for (auto& g0 : gMap) {
     g0.second.warnings = 0;
   }
 }
 
-void init() {
+void init(const vul& sizes, int passes) {
   // initialization function sets up dMap & gMap for sorting
   auto t0(system_clock::now());
   std::string tms("");
@@ -616,23 +570,18 @@ void init() {
   std::cerr << tms << " \tInitialization begins."
             << " \tSample size for median measurement: " << MEDIAN_TrialSize
             << "\n";
-  auto sizes(SIZES);
-  for (auto &size : sizes) {
-    size = size > MAX_SAMPLE_SIZE   ? MAX_SAMPLE_SIZE
-           : size < MIN_SAMPLE_SIZE ? MIN_SAMPLE_SIZE
-                                    : size;
-  }
+  vul sampleSizes(sizes);
 
   // sizes must be unique because it is used as an index in both dMap & gMap.
-  std::sort(sizes.begin(), sizes.end());
-  sizes.erase(std::unique(sizes.begin(), sizes.end()),
-              sizes.end()); // ensure sizes are unique
+  std::sort(sampleSizes.begin(), sampleSizes.end());
+  sampleSizes.erase(std::unique(sampleSizes.begin(), sampleSizes.end()),
+                    sampleSizes.end()); // ensure sizes are unique
 
   m_s_ds dMap;
   m_s_gs gMap;
 
-  make_gMap(gMap, sizes);
-  make_dMap(dMap, sizes);
+  make_gMap(gMap, sampleSizes);
+  make_dMap(dMap, sampleSizes);
   auto t1(system_clock::now());
   auto durT = duration_cast<microseconds>(t1 - t0).count();
   std::string fms("");
@@ -650,17 +599,16 @@ void init() {
     exit(GMAP_EMPTY);
   }
 
-  for (int passes(0); passes < MAX_Passes; passes++) {
+  for (int pass(0); pass < passes; pass++) {
     if (FULL_Run)
       work(gMap, dMap);
 
     auto t2(system_clock::now());
     auto durE = duration_cast<microseconds>(t2 - t1).count();
     t1 = system_clock::now();
-    std::string fms(""), tms("");
     formatMicroSeconds(fms, durE, 1, true, true);
     formatTime(tms);
-    std::cerr << tms << " \tPass " << (passes + 1) << "/" << MAX_Passes
+    std::cerr << tms << " \tPass " << (pass + 1) << "/" << passes
               << " complete. Required " << fms << ".\n";
     clearResults(dMap, gMap);
   }
@@ -668,7 +616,7 @@ void init() {
 }
 
 // ===== gap sequence generator functions that go into gMap ===========
-void shell(vul &gaps, ul vSize) {
+void shell(vul& gaps, ul vSize) {
   ul gap(vSize);
   while (gap > 1) {
     gap >>= 1;
@@ -676,7 +624,7 @@ void shell(vul &gaps, ul vSize) {
   }
 }
 
-void frank(vul &gaps, ul vSize) {
+void frank(vul& gaps, ul vSize) {
   ul gap(vSize >> 1);
   while (gap) {
     gaps.push_back(gap | 1);
@@ -684,7 +632,7 @@ void frank(vul &gaps, ul vSize) {
   }
 }
 
-void hibbard(vul &gaps, ul vSize) {
+void hibbard(vul& gaps, ul vSize) {
   ul gap(1);
   while (gap < vSize) {
     gaps.push_back(gap);
@@ -693,7 +641,7 @@ void hibbard(vul &gaps, ul vSize) {
   }
 }
 
-void papernov(vul &gaps, ul vSize) {
+void papernov(vul& gaps, ul vSize) {
   ul n(1);
   gaps.push_back(n);
   while (gaps.back() < vSize)
@@ -709,14 +657,14 @@ bool is3smooth(ul n) {
   return n == 1;
 }
 
-void pratt(vul &gaps, ul vSize) {
+void pratt(vul& gaps, ul vSize) {
   gaps.clear();
   for (ul n(1); n < vSize; n++)
     if (is3smooth(n))
       gaps.push_back(n);
 }
 
-void knuth(vul &gaps, ul vSize) {
+void knuth(vul& gaps, ul vSize) {
   ul k(1), lim(vSize / 3);
   do {
     k *= 3;
@@ -725,7 +673,9 @@ void knuth(vul &gaps, ul vSize) {
   gaps.pop_back();
 }
 
-bool mySeq(ul a, ul b) { return a > b; }
+bool mySeq(ul a, ul b) {
+  return a > b;
+}
 
 ul pw2(ul e) {
   ul rv(1);
@@ -735,14 +685,14 @@ ul pw2(ul e) {
   return rv;
 }
 
-void sedgewick82(vul &gaps, ul vSize) {
+void sedgewick82(vul& gaps, ul vSize) {
   gaps.push_back(1);
   for (ul k(1); gaps.back() < vSize; k++) {
     gaps.push_back(pw2(k + 1) + 3 * pw2(k - 1) + 1);
   }
 }
 
-void sedgewick86(vul &gaps, ul vSize) {
+void sedgewick86(vul& gaps, ul vSize) {
   ul k(0);
   gaps.push_back(1);
   do {
@@ -755,7 +705,7 @@ void sedgewick86(vul &gaps, ul vSize) {
   gaps.pop_back();
 }
 
-void gonnet(vul &gaps, ul vSize) {
+void gonnet(vul& gaps, ul vSize) {
   ul k(vSize);
   while (k > 1) {
     k = (5 * k - 1) / 11;
@@ -764,7 +714,7 @@ void gonnet(vul &gaps, ul vSize) {
   }
 }
 
-void tokuda(vul &gaps, ul vSize) {
+void tokuda(vul& gaps, ul vSize) {
   gaps.push_back(1);
   for (ul i(1); gaps.back() < vSize; i++) {
     double a(pow(2.25, static_cast<double>(i)));
@@ -773,7 +723,7 @@ void tokuda(vul &gaps, ul vSize) {
   }
 }
 
-void ciura(vul &gaps, ul vSize) {
+void ciura(vul& gaps, ul vSize) {
   vul t{1, 4, 10, 23, 57, 132, 301, 701, 1750};
   gaps = t;
   while (gaps.back() < vSize / 3) {
@@ -781,36 +731,39 @@ void ciura(vul &gaps, ul vSize) {
   }
 }
 
-void gap22(vul &gaps, ul vSize, int bits, vi sri, vi srj) {
+void gap22(vul& gaps, ul vSize, int bits, vi sri, vi srj) {
   // generates gap sequence based on parameters from function phil
   bits = bits < 1 ? 1 : bits > 6 ? 6 : bits;
-  auto ladd(1);
+  int ladd(1);
   while (--bits > 0) {
     ladd <<= 1;
     ladd |= 1;
   }
-  long tmp(vSize);
+  const long limit(static_cast<long>(vSize));
+  const ul mask(static_cast<ul>(ladd));
+  long tmp(limit);
   for (auto i : sri) {
     tmp -= vSize >> i;
   }
-  gaps.push_back(tmp < vSize ? tmp > 0 ? tmp | 1 : vSize >> 2 : vSize >> 1);
-  while (gaps.back() > ladd) {
-    long tmp(gaps.back());
+  gaps.push_back(tmp < limit ? tmp > 0 ? static_cast<ul>(tmp) | 1 : vSize >> 2
+                             : vSize >> 1);
+  while (gaps.back() > mask) {
+    long adjusted(static_cast<long>(gaps.back()));
     for (auto j : srj) {
-      long t0(gaps.back() >> j);
+      const long t0(static_cast<long>(gaps.back() >> j));
       if (t0 <= ladd)
         break;
-      tmp -= gaps.back() >> j;
+      adjusted -= static_cast<long>(gaps.back() >> j);
     }
-    if (tmp >= gaps.back())
+    if (adjusted >= static_cast<long>(gaps.back()))
       break;
-    gaps.push_back(tmp | ladd);
+    gaps.push_back(static_cast<ul>(adjusted) | mask);
   }
   if (gaps.back() != 1)
     gaps.push_back(1);
 }
 
-void phil(vul &gaps, ul vSize) {
+void phil(vul& gaps, ul vSize) {
   int bits(4); // size of mask
   vi sri({3, 4, 5});
   vi srj({1, 3, 10});
@@ -819,7 +772,7 @@ void phil(vul &gaps, ul vSize) {
 
 // ===== sort sample fillers =================================================
 
-void getRandyBe(vi &v, ul n) {
+void getRandyBe(vi& v, ul n) {
   std::random_device rd;
   std::mt19937 gen(rd());
   std::bernoulli_distribution dist;
@@ -828,7 +781,7 @@ void getRandyBe(vi &v, ul n) {
   }
 }
 
-void getRandyBi(vi &v, ul n) {
+void getRandyBi(vi& v, ul n) {
   std::random_device rd;
   std::mt19937 gen(rd());
   std::binomial_distribution<int> dist;
@@ -837,7 +790,7 @@ void getRandyBi(vi &v, ul n) {
   }
 }
 
-void getRandyGe(vi &v, ul n) {
+void getRandyGe(vi& v, ul n) {
   std::random_device rd;
   std::mt19937 gen(rd());
   std::geometric_distribution<int> dist;
@@ -846,7 +799,7 @@ void getRandyGe(vi &v, ul n) {
   }
 }
 
-void getRandyG(vi &v, ul n) {
+void getRandyG(vi& v, ul n) {
   std::random_device rd;
   std::mt19937 gen(rd());
   std::gamma_distribution<double> dist;
@@ -855,7 +808,7 @@ void getRandyG(vi &v, ul n) {
   }
 }
 
-void getRandyN(vi &v, ul n) {
+void getRandyN(vi& v, ul n) {
   std::random_device rd;
   std::mt19937 gen(rd());
   std::normal_distribution<double> dist(0, 100);
@@ -864,7 +817,7 @@ void getRandyN(vi &v, ul n) {
   }
 }
 
-void getRandyP(vi &v, ul n) {
+void getRandyP(vi& v, ul n) {
   std::random_device rd;
   std::mt19937 gen(rd());
   std::poisson_distribution<int> dist;
@@ -873,7 +826,7 @@ void getRandyP(vi &v, ul n) {
   }
 }
 
-void getRandyU(vi &v, ul n) {
+void getRandyU(vi& v, ul n) {
   std::random_device rd;
   std::mt19937 gen(rd());
   std::uniform_int_distribution<int> dist(iMin, iMax);
@@ -882,7 +835,7 @@ void getRandyU(vi &v, ul n) {
   }
 }
 
-void randomFill(ul size, vi &v, std::string distroName) {
+void randomFill(ul size, vi& v, std::string distroName) {
   // fills sample with specified size & random distribution
   v.clear();
   if (distroName == "Bernoulli") {

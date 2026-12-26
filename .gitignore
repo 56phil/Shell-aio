@@ -1,2 +1,13 @@
+# CMake build trees and the compilation database copy
+/build/
+/compile_commands.json
+/.cache/
 .DS_Store
-results/*.csv
+
+# benchmark reports written by --output-dir
+/results/
+
+# legacy hand-built artifacts
+/aio
+*.o
+*.dSYM/
